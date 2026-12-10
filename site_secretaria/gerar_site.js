@@ -1,6 +1,7 @@
 // Monta o site em um arquivo único a partir do CSV das turmas e das fichas coletadas.
 //   node gerar_site.js              -> secretaria.html (sem senha)
 //   node gerar_site.js --proteger   -> secretaria_protegida.html (pede uma senha no terminal)
+//   node gerar_site.js --publicar   -> cifra com senha longa, grava docs/index.html e envia ao GitHub
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -87,6 +88,7 @@ function montar(scriptDados, destino) {
     .replace('/*__DADOS__*/', () => scriptDados)
     .replace('/*__CERT__*/', () => 'window.BRASAO_MA="data:image/png;base64,' + fs.readFileSync(path.join(AQUI, 'fonte', 'brasao_ma.png')).toString('base64') + '";\n' + ler(path.join(AQUI, 'fonte', 'certificado.js')))
     .replace('/*__APP__*/', () => ler(path.join(AQUI, 'fonte', 'app.js')));
+  fs.mkdirSync(path.dirname(path.join(AQUI, destino)), { recursive: true });
   fs.writeFileSync(path.join(AQUI, destino), html);
   console.log(`Gerado ${destino}: ${dados.alunos.length} estudantes, ${comFicha} com ficha completa.`);
 }
@@ -108,14 +110,32 @@ function perguntarOculto(texto) {
   });
 }
 
+// só envia se o arquivo não tiver nenhum nome, CPF ou nome de mãe legível
+function enviar() {
+  const { execFileSync } = require('child_process');
+  const saida = ler(path.join(RAIZ, 'docs', 'index.html'));
+  const vazou = !saida.includes('window.CIFRADO={') || saida.includes('window.DADOS=') ||
+    dados.alunos.some(a => saida.includes(a.nome) || saida.includes(a.mae));
+  if (vazou) throw new Error('PUBLICAÇÃO CANCELADA: o arquivo gerado contém dados legíveis.');
+  const git = (...args) => execFileSync('git', ['-C', RAIZ, ...args], { stdio: 'inherit' });
+  git('add', 'docs/index.html');
+  git('-c', 'user.name=Secretaria CETRG', '-c', 'user.email=secretaria@localhost', 'commit', '-m', 'Atualiza pagina protegida');
+  git('push');
+  console.log('Enviado. Em alguns minutos: https://brunojesuso88.github.io/secretaria-cetrg/');
+}
+
 (async () => {
-  if (!process.argv.includes('--proteger')) return montar('window.DADOS=' + seguro(JSON.stringify(dados)) + ';', 'secretaria.html');
-  const s1 = await perguntarOculto('Crie a senha da secretaria (mínimo 10 caracteres): ');
-  if (s1.length < 10) throw new Error('Senha curta demais.');
+  const publicar = process.argv.includes('--publicar');
+  if (!publicar && !process.argv.includes('--proteger')) return montar('window.DADOS=' + seguro(JSON.stringify(dados)) + ';', 'secretaria.html');
+  const minimo = publicar ? 20 : 10;
+  if (publicar) console.log('A página ficará na internet: a senha é a única proteção.\nUse 4 ou mais palavras sem relação entre si, nada que se refira à escola ou a você.');
+  const s1 = await perguntarOculto('Crie a senha da secretaria (mínimo ' + minimo + ' caracteres): ');
+  if (s1.length < minimo || (publicar && new Set(s1.toLowerCase()).size < 10)) throw new Error('Senha fraca: use pelo menos ' + minimo + ' caracteres variados.');
   if (s1 !== await perguntarOculto('Digite a senha novamente: ')) throw new Error('As senhas não conferem.');
   const iter = 600000, salt = crypto.randomBytes(16), iv = crypto.randomBytes(12);
   const cifra = crypto.createCipheriv('aes-256-gcm', crypto.pbkdf2Sync(s1, salt, iter, 32, 'sha256'), iv);
   const corpo = Buffer.concat([cifra.update(JSON.stringify(dados), 'utf8'), cifra.final(), cifra.getAuthTag()]);
-  montar('window.CIFRADO=' + JSON.stringify({ iter, salt: salt.toString('base64'), iv: iv.toString('base64'), dados: corpo.toString('base64') }) + ';', 'secretaria_protegida.html');
+  montar('window.CIFRADO=' + JSON.stringify({ iter, salt: salt.toString('base64'), iv: iv.toString('base64'), dados: corpo.toString('base64') }) + ';', publicar ? '../docs/index.html' : 'secretaria_protegida.html');
+  if (publicar) enviar();
   console.log('Guarde a senha: sem ela não é possível abrir o arquivo.');
 })().catch(e => { console.error(e.message); process.exit(1); });

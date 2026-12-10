@@ -3,6 +3,10 @@
 *
 !.gitignore
 !README.md
+# pagina publicada: somente a versao CIFRADA, gerada com --publicar
+!docs/
+!docs/index.html
+!docs/.nojekyll
 !site_secretaria/
 !site_secretaria/gerar_site.js
 !site_secretaria/fonte/

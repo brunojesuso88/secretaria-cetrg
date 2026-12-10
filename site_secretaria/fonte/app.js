@@ -338,6 +338,12 @@
       a.numeros = a.cod + " " + digitos(cpf);
     });
     $("coletadoEm").textContent = "Dados de " + D.coletadoEm;
+    // versão protegida: volta a pedir a senha após 15 minutos sem uso
+    if (window.CIFRADO) {
+      var ocioso, adiar = function () { clearTimeout(ocioso); ocioso = setTimeout(function () { location.hash = ""; location.reload(); }, 15 * 60 * 1000); };
+      ["pointerdown", "keydown", "scroll"].forEach(function (e) { window.addEventListener(e, adiar, { passive: true }); });
+      adiar();
+    }
     $("tranca").hidden = true;
     $("app").hidden = false;
     window.addEventListener("hashchange", rota);
