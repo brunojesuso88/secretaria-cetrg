@@ -13,7 +13,7 @@ const CSV = path.join(RAIZ, 'alunos_3a_serie_2017_2026.csv');
 const FICHAS = path.join(RAIZ, 'fichas');
 const SIAEP = 'https://sistemas.educacao.ma.gov.br/';
 const INEP = '[21256616]';
-const ANO = process.argv.slice(2).find(a => /^\d{4}$/.test(a)) || String(new Date().getFullYear());
+let ANO = process.argv.slice(2).find(a => /^\d{4}$/.test(a)) ;
 const SO_CONFERIR = process.argv.includes('--so-conferir');
 const CP = '#ctl00_ctl00_ContentPlaceHolder1_';
 
@@ -83,6 +83,12 @@ function tentar(rotulo, fn) {
 const aspas = v => '"' + String(v).replace(/"/g, '""') + '"';
 
 (async () => {
+  if (!ANO) {
+    // o resultado final de um ano costuma ser lançado já no ano seguinte
+    const atual = String(new Date().getFullYear());
+    ANO = (await perguntar(`Qual ano letivo atualizar? (Enter = ${atual}) `)).trim() || atual;
+    if (!/^\d{4}$/.test(ANO)) throw new Error('ano inválido');
+  }
   console.log(`Atualização dos dados de ${ANO}. Deixe a janela do Chrome visível e não mexa nela.`);
   const linhas = fs.readFileSync(CSV, 'utf8').replace(/^﻿/, '').trim().split(/\r?\n/);
   await entrar();
