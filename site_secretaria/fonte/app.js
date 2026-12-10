@@ -310,14 +310,38 @@
   }
 
   /* ---------- Turmas e legenda ---------- */
+  // aprovados da turma com ficha completa (única forma de preencher o certificado)
+  function concluintes(t) {
+    var r = [];
+    D.alunos.forEach(function (a) {
+      if (!a.ficha) return;
+      a.mat.forEach(function (m) { if (m.codTurma === t.cod && m.ano === t.ano && CONCLUIU[m.sit]) r.push({ aluno: a, mat: m }); });
+    });
+    r.sort(function (x, y) { return x.aluno.nome.localeCompare(y.aluno.nome, "pt-BR"); });
+    return r;
+  }
+
   function verTurmas() {
     $("titulo").textContent = "Turmas";
     $("conteudo").innerHTML = anos().map(function (y) {
       var ts = D.turmas.filter(function (t) { return t.ano === y; });
       return '<div class="ano-bloco"><h2>' + y + ' <span class="nota">' + plural(ts.length, "turma", "turmas") + '</span></h2><div class="grade">' + ts.map(function (t) {
-        return '<a class="painel turma" href="#/estudantes" data-turma="' + esc(t.cod) + '" data-ano="' + y + '"><b>' + esc(t.num) + '</b><span class="sub">' + esc(t.etapa) + '</span><span class="sub">' + esc(t.turno.toLowerCase()) + " · " + plural(t.total, "matrícula", "matrículas") + " · turma " + esc(t.cod) + "</span></a>";
+        var n = concluintes(t).length;
+        return '<div class="painel turma"><a href="#/estudantes" data-turma="' + esc(t.cod) + '" data-ano="' + y + '"><b>' + esc(t.num) + '</b><span class="sub">' + esc(t.etapa) + '</span><span class="sub">' + esc(t.turno.toLowerCase()) + " · " + plural(t.total, "matrícula", "matrículas") + " · turma " + esc(t.cod) + "</span></a>" +
+          (n ? '<button type="button" class="btn lote" data-lote="' + esc(t.cod) + '" data-ano="' + y + '">Baixar certificados (' + n + ")</button>" : '<span class="sub">Nenhum certificado a emitir</span>') + "</div>";
       }).join("") + "</div></div>";
     }).join("");
+    $("conteudo").querySelectorAll("[data-lote]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var t = D.turmas.filter(function (x) { return x.cod === b.dataset.lote && x.ano === b.dataset.ano; })[0];
+        var itens = concluintes(t), rot = b.textContent;
+        b.disabled = true;
+        window.Certificado.lote(itens, "Certificados - " + t.num + " " + t.ano + " (" + t.turno.toLowerCase() + ").pdf", function (i, n) {
+          b.textContent = "Gerando " + i + " de " + n + "…";
+        }).then(function () { b.textContent = rot; b.disabled = false; },
+          function () { b.textContent = "Erro ao gerar"; b.disabled = false; });
+      });
+    });
     $("conteudo").querySelectorAll("[data-turma]").forEach(function (a) {
       a.addEventListener("click", function () { filtro.ano = a.dataset.ano; filtro.turma = a.dataset.turma; filtro.sit = ""; filtro.q = ""; filtro.pagina = 0; });
     });

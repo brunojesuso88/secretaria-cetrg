@@ -107,9 +107,15 @@ window.Certificado = (function () {
     c.textBaseline = "alphabetic";
     return [t, c];
   }
+  // a moldura ocupa a folha quase até a borda (a impressora não imprime os últimos milímetros)
+  var AMPLIA = 1.0099;
+  function encher(c) {
+    c.translate(LARG / 2, ALT / 2); c.scale(AMPLIA, AMPLIA); c.translate(-LARG / 2, -ALT / 2);
+  }
 
   function frente(d) {
     var par = novaTela(), t = par[0], c = par[1], m = LARG / 2;
+    encher(c);
     moldura(c);
     c.drawImage(brasao, 140.4, 13, 16.2, 15.6);
     c.fillStyle = "#000";
@@ -174,7 +180,14 @@ window.Certificado = (function () {
   }
 
   /* ---------- PDF com as duas páginas (cada página é uma imagem JPEG) ---------- */
+  function jpeg(t) {
+    var bin = atob(t.toDataURL("image/jpeg", 0.92).split(",")[1]);
+    var jpg = new Uint8Array(bin.length);
+    for (var k = 0; k < bin.length; k++) jpg[k] = bin.charCodeAt(k);
+    return { w: t.width, h: t.height, dados: jpg };
+  }
   function montarPdf(lista) {
+    lista = lista.map(function (t) { return t.dados ? t : jpeg(t); });
     var enc = new TextEncoder(), pedacos = [], pos = 0, inicios = [];
     function por(x) { var b = typeof x === "string" ? enc.encode(x) : x; pedacos.push(b); pos += b.length; }
     function obj(n, corpo, fluxo) {
@@ -185,17 +198,15 @@ window.Certificado = (function () {
     }
     var W = 841.89, H = 595.28;
     por("%PDF-1.4\n");
-    obj(1, "<< /Type /Catalog /Pages 2 0 R /Lang (pt-BR) >>");
+    obj(1, "<< /Type /Catalog /Pages 2 0 R /Lang (pt-BR) /ViewerPreferences << /PrintScaling /None >> >>");
     obj(2, "<< /Type /Pages /Count " + lista.length + " /Kids [" + lista.map(function (_, i) { return (3 + i * 3) + " 0 R"; }).join(" ") + "] >>");
     lista.forEach(function (t, i) {
       var p = 3 + i * 3;
-      var bin = atob(t.toDataURL("image/jpeg", 0.92).split(",")[1]);
-      var jpg = new Uint8Array(bin.length);
-      for (var k = 0; k < bin.length; k++) jpg[k] = bin.charCodeAt(k);
+      var jpg = t.dados;
       var cmd = "q " + W + " 0 0 " + H + " 0 0 cm /I Do Q";
       obj(p, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /XObject << /I " + (p + 2) + " 0 R >> >> /Contents " + (p + 1) + " 0 R >>");
       obj(p + 1, "<< /Length " + cmd.length + " >>", cmd);
-      obj(p + 2, "<< /Type /XObject /Subtype /Image /Width " + t.width + " /Height " + t.height + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpg.length + " >>", jpg);
+      obj(p + 2, "<< /Type /XObject /Subtype /Image /Width " + t.w + " /Height " + t.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpg.length + " >>", jpg);
     });
     var xref = pos, n = 3 + lista.length * 3;
     por("xref\n0 " + n + "\n0000000000 65535 f \n");
@@ -252,13 +263,41 @@ window.Certificado = (function () {
     el("certAvisos").textContent = avisos.join(" ");
   }
 
-  function abrir(aluno, matricula) {
-    if (!dlg) criar();
+  function dadosBase(aluno) {
     var x = aluno.ficha.cert;
-    var base = {
+    return {
       nome: aluno.nome, mae: aluno.mae, pai: x.pai, nasc: partesBr(aluno.nasc), mun: x.mun, uf: x.uf,
       doc: x.cpf || x.rg, docTipo: !x.cpf && x.rg ? "RG" : "CPF"
     };
+  }
+
+  // PDF único com frente e verso de cada certificado; itens = [{aluno, mat}]
+  function lote(itens, nomeArquivo, progresso) {
+    var pronto = brasao.complete ? Promise.resolve() : brasao.decode();
+    return pronto.then(function () {
+      var jpgs = [], i = 0;
+      function proximo() {
+        if (i >= itens.length) return jpgs;
+        var it = itens[i], b = dadosBase(it.aluno);
+        var d = {
+          nome: b.nome, mae: (b.mae || "").toUpperCase(), pai: (b.pai || "").toUpperCase(), nasc: b.nasc, docTipo: b.docTipo,
+          mun: (b.mun || "").toUpperCase(), uf: (b.uf || "").toUpperCase(), doc: b.doc,
+          concl: partes(it.mat.ano + "-12-31"), emis: partes(hoje())
+        };
+        jpgs.push(jpeg(frente(d)), jpeg(verso()));
+        i++;
+        if (progresso) progresso(i, itens.length);
+        return new Promise(function (ok) { setTimeout(ok, 0); }).then(proximo);
+      }
+      return proximo();
+    }).then(function (lista) {
+      baixar(montarPdf(lista), nomeArquivo);
+    });
+  }
+
+  function abrir(aluno, matricula) {
+    if (!dlg) criar();
+    var base = dadosBase(aluno);
     atual = { aluno: aluno, base: base };
     el("certAluno").textContent = aluno.nome + " · código " + aluno.cod + " · concluiu a 3ª série em " + matricula.ano + " (" + matricula.sit + ")";
     // datas sempre editáveis; os demais campos só aparecem quando faltam no cadastro
@@ -295,13 +334,15 @@ window.Certificado = (function () {
     });
   }
 
-  function salvar() {
+  function baixar(blob, nome) {
     var a = document.createElement("a");
-    a.href = URL.createObjectURL(montarPdf(telas));
-    a.download = "Certificado - " + atual.base.nome.replace(/[\\\/:*?"<>|]/g, "") + ".pdf";
+    a.href = URL.createObjectURL(blob);
+    a.download = nome.replace(/[\\\/:*?"<>|]/g, "");
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
   }
 
-  return { abrir: abrir, fechar: fechar };
+  function salvar() { baixar(montarPdf(telas), "Certificado - " + atual.base.nome + ".pdf"); }
+
+  return { abrir: abrir, fechar: fechar, lote: lote };
 })();
