@@ -1,0 +1,121 @@
+// Monta o site em um arquivo único a partir do CSV das turmas e das fichas coletadas.
+//   node gerar_site.js              -> secretaria.html (sem senha)
+//   node gerar_site.js --proteger   -> secretaria_protegida.html (pede uma senha no terminal)
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const AQUI = __dirname;
+const RAIZ = path.join(AQUI, '..');
+const ler = p => fs.readFileSync(p, 'utf8').replace(/^﻿/, '');
+
+function lerCsv(arq) {
+  const linhas = ler(arq).trim().split(/\r?\n/);
+  const split = l => [...l.matchAll(/"((?:[^"]|"")*)"(?:,|$)/g)].map(m => m[1].replace(/""/g, '"'));
+  const cab = split(linhas[0]);
+  return linhas.slice(1).map(l => Object.fromEntries(split(l).map((v, i) => [cab[i], v])));
+}
+
+const ROTULOS = {
+  txtDataNascimento: 'Data de nascimento', txtApelido: 'Nome social', txtINEP: 'INEP do aluno', txtEmail: 'E-mail',
+  txtNumeroSerieChip: 'Chip educacional (nº de série)', drpNascionalidade: 'Nacionalidade',
+  drpSiglaUFNascimento: 'UF de nascimento', drpMunicipioNascimento: 'Município de nascimento',
+  txtContratoEnergiaUC: 'Contrato de energia (UC)', txtNisResponsavel: 'NIS do responsável', ckbTemBolsaFamilia: 'Bolsa Família',
+  txtRGDigito: 'Dígito do RG', drpOrgaoEmissor: 'Órgão emissor', drpSiglaUFEmissorRG: 'UF do emissor', txtDataEmissaoRG: 'Data de emissão do RG',
+  drpTipoCertidao: 'Tipo de certidão', drpModeloCertidao: 'Modelo da certidão', txtNumeroCertidaoNova: 'Número da certidão (novo modelo)',
+  txtLocalizarCep: 'CEP', txtTipologradouro: 'Tipo de logradouro', drpTipoImovel: 'Tipo de imóvel', drpZonaResidencia: 'Zona de residência',
+};
+const chaveCampo = id => id.split('_').pop();
+const par = ([id, rot, valor]) => [ROTULOS[chaveCampo(id)] || rot || chaveCampo(id).replace(/^(txt|drp|ckb)/, ''), valor === '...' ? '' : valor];
+
+function basicos(campos) {
+  const v = Object.fromEntries(campos.map(c => [chaveCampo(c[0]), c[2]]));
+  const fone = (ddd, num) => (num ? (ddd ? `(${ddd}) ` : '') + num : '');
+  const out = [];
+  for (const c of campos) {
+    const k = chaveCampo(c[0]);
+    if (k === 'txtTelefoneDDD' || k === 'txtCelularDDD') continue;
+    if (k === 'txtTelefoneNumero') { out.push(['Telefone', fone(v.txtTelefoneDDD, v.txtTelefoneNumero)]); continue; }
+    if (k === 'txtCelularNumero') { out.push(['Celular', fone(v.txtCelularDDD, v.txtCelularNumero)]); continue; }
+    out.push(par(c));
+  }
+  return out;
+}
+
+const registros = lerCsv(path.join(RAIZ, 'alunos_3a_serie_2017_2026.csv'));
+const pastaFichas = path.join(RAIZ, 'fichas');
+const alunos = new Map();
+const turmas = new Map();
+for (const r of registros) {
+  if (!alunos.has(r.CodAluno)) alunos.set(r.CodAluno, { cod: r.CodAluno, nome: r.Aluno, nasc: r.Nascimento, mae: r.Mae, mat: [], ficha: null });
+  alunos.get(r.CodAluno).mat.push({ ano: r.Ano, turma: r.Turma, codTurma: r.CodTurma, turno: r.Turno, sit: r.Situacao });
+  if (!turmas.has(r.CodTurma)) turmas.set(r.CodTurma, { cod: r.CodTurma, num: r.Turma, ano: r.Ano, turno: r.Turno, etapa: r.Etapa, total: 0 });
+  turmas.get(r.CodTurma).total++;
+}
+
+let comFicha = 0, ultima = null;
+for (const a of alunos.values()) {
+  a.mat.sort((x, y) => y.ano.localeCompare(x.ano));
+  const arq = path.join(pastaFichas, a.cod + '.json');
+  if (!fs.existsSync(arq)) continue;
+  const f = JSON.parse(ler(arq));
+  if (f.erro) continue;
+  const campo = (grupo, id) => { const c = f[grupo].find(x => chaveCampo(x[0]) === id); const v = c ? String(c[2]).trim() : ''; return v === '...' || !/[A-Za-z1-9]/.test(v) ? '' : v; };
+  a.ficha = {
+    basicos: basicos(f.basicos), documentos: f.documentos.map(par), endereco: f.endereco.map(par), turmas: f.turmas,
+    cert: { pai: campo('basicos', 'txtNomePai'), cpf: campo('basicos', 'txtCPF'), rg: campo('documentos', 'txtRG'), mun: campo('documentos', 'drpMunicipioNascimento'), uf: campo('documentos', 'drpSiglaUFNascimento') },
+  };
+  comFicha++;
+  if (!ultima || f.coletadoEm > ultima) ultima = f.coletadoEm;
+}
+
+const dados = {
+  coletadoEm: new Date(ultima || Date.now()).toLocaleDateString('pt-BR', { timeZone: 'America/Fortaleza' }),
+  anos: [...new Set(registros.map(r => r.Ano))].sort().reverse(),
+  turmas: [...turmas.values()].sort((a, b) => b.ano.localeCompare(a.ano) || a.num.localeCompare(b.num)),
+  alunos: [...alunos.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
+};
+
+// JSON dentro de <script>: neutraliza "<" para nao fechar a tag
+const seguro = s => s.split("<").join("\\u003c");
+
+function montar(scriptDados, destino) {
+  const brasao = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(AQUI, 'fonte', 'brasao.jpg')).toString('base64');
+  const html = ler(path.join(AQUI, 'fonte', 'modelo.html'))
+    .replace(/__BRASAO__/g, () => brasao)
+    .replace('/*__CSS__*/', () => ler(path.join(AQUI, 'fonte', 'estilo.css')))
+    .replace('/*__DADOS__*/', () => scriptDados)
+    .replace('/*__CERT__*/', () => 'window.BRASAO_MA="data:image/png;base64,' + fs.readFileSync(path.join(AQUI, 'fonte', 'brasao_ma.png')).toString('base64') + '";\n' + ler(path.join(AQUI, 'fonte', 'certificado.js')))
+    .replace('/*__APP__*/', () => ler(path.join(AQUI, 'fonte', 'app.js')));
+  fs.writeFileSync(path.join(AQUI, destino), html);
+  console.log(`Gerado ${destino}: ${dados.alunos.length} estudantes, ${comFicha} com ficha completa.`);
+}
+
+function perguntarOculto(texto) {
+  return new Promise((resolve, reject) => {
+    if (!process.stdin.isTTY) return reject(new Error('Rode este comando em um terminal, para digitar a senha.'));
+    process.stdout.write(texto);
+    let s = '';
+    process.stdin.setRawMode(true); process.stdin.resume(); process.stdin.setEncoding('utf8');
+    const tecla = ch => {
+      for (const c of ch) {
+        if (c === '\r' || c === '\n') { process.stdin.setRawMode(false); process.stdin.pause(); process.stdin.off('data', tecla); process.stdout.write('\n'); return resolve(s); }
+        if (c === '\u0003') process.exit(1);
+        if (c === '\u0008' || c === '\u007f') s = s.slice(0, -1); else s += c;
+      }
+    };
+    process.stdin.on('data', tecla);
+  });
+}
+
+(async () => {
+  if (!process.argv.includes('--proteger')) return montar('window.DADOS=' + seguro(JSON.stringify(dados)) + ';', 'secretaria.html');
+  const s1 = await perguntarOculto('Crie a senha da secretaria (mínimo 10 caracteres): ');
+  if (s1.length < 10) throw new Error('Senha curta demais.');
+  if (s1 !== await perguntarOculto('Digite a senha novamente: ')) throw new Error('As senhas não conferem.');
+  const iter = 600000, salt = crypto.randomBytes(16), iv = crypto.randomBytes(12);
+  const cifra = crypto.createCipheriv('aes-256-gcm', crypto.pbkdf2Sync(s1, salt, iter, 32, 'sha256'), iv);
+  const corpo = Buffer.concat([cifra.update(JSON.stringify(dados), 'utf8'), cifra.final(), cifra.getAuthTag()]);
+  montar('window.CIFRADO=' + JSON.stringify({ iter, salt: salt.toString('base64'), iv: iv.toString('base64'), dados: corpo.toString('base64') }) + ';', 'secretaria_protegida.html');
+  console.log('Guarde a senha: sem ela não é possível abrir o arquivo.');
+})().catch(e => { console.error(e.message); process.exit(1); });

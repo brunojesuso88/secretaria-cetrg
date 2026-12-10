@@ -1,0 +1,242 @@
+/* Paleta extraída do brasão: azul, dourado, vermelho, preto e prata */
+:root {
+  --azul: #0a3ab8;
+  --azul-900: #071f66;
+  --azul-100: #e6ecfb;
+  --ouro: #c9981c;
+  --ouro-claro: #f2cf5b;
+  --vermelho: #c4161c;
+  --preto: #1f2023;
+  --prata: #e7e9ee;
+
+  --fundo: #f3f4f7;
+  --painel: #ffffff;
+  --tinta: #1a1d26;
+  --suave: #596072;
+  --linha: #dde0e8;
+
+  --ok-f: #def2e3;  --ok-t: #14602b;  --ok-b: #2e8b4b;
+  --apr-f: #e3eafc; --apr-t: #0a2f94; --apr-b: #2b57cc;
+  --rep-f: #fbe2e3; --rep-t: #8e0f14; --rep-b: #c4161c;
+  --can-f: #fbf0d0; --can-t: #6f5000; --can-b: #d3a223;
+  --out-f: #e9ebf0; --out-t: #3d4350; --out-b: #8a91a0;
+
+  --raio: 10px;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+h1, h2, h3 { margin: 0; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.01em; }
+h2 { font-size: 1.125rem; font-weight: 600; }
+h3 { font-size: 1rem; font-weight: 600; }
+p { margin: 0; text-wrap: pretty; }
+a { color: var(--azul); text-underline-offset: 0.15em; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--ouro); outline-offset: 2px; }
+
+.rotulo {
+  display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--suave); line-height: 1.4;
+}
+
+/* Brasão: recorta o fundo claro da imagem no formato do escudo */
+.brasao {
+  width: 56px; aspect-ratio: 944 / 1125; display: block; flex: none;
+  clip-path: polygon(19.4% 1.2%, 80.7% 1.2%, 78.2% 4.4%, 78.9% 9.3%, 83.7% 13.3%, 91.1% 15.8%, 98.3% 16.4%, 98.1% 78.2%, 95.9% 84.4%, 91.1% 88.9%, 82.6% 92.9%, 67.8% 96.4%, 50% 98.2%, 31.8% 96.4%, 16.9% 92.9%, 8.5% 88.9%, 3.7% 84.4%, 1.9% 78.2%, 1.7% 16.4%, 9% 15.8%, 15.9% 13.3%, 20.9% 9.3%, 21.6% 4.4%);
+}
+.brasao-g { width: 132px; margin: 0 auto; }
+
+/* ---------- Estrutura ---------- */
+.app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+
+.lateral {
+  background: linear-gradient(180deg, var(--azul-900), #04123d);
+  color: #fff; display: flex; flex-direction: column; gap: 24px;
+  padding: 20px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  border-right: 3px solid var(--ouro);
+}
+.marca { display: flex; gap: 12px; align-items: center; padding: 0 6px; }
+.marca strong { display: block; font-size: 1.125rem; letter-spacing: 0.02em; }
+.marca span { display: block; font-size: 0.8125rem; color: #b9c4ec; line-height: 1.4; }
+.lateral nav { display: grid; gap: 4px; }
+.lateral nav a {
+  color: #d7defa; text-decoration: none; padding: 9px 12px; border-radius: 8px;
+  font-weight: 500; border-left: 3px solid transparent;
+}
+.lateral nav a:hover { background: rgba(255,255,255,.08); color: #fff; }
+.lateral nav a[aria-current="page"] { background: rgba(255,255,255,.14); color: #fff; border-left-color: var(--ouro-claro); }
+.lateral-pe { margin-top: auto; padding: 0 6px; font-size: 0.8125rem; color: #a9b5e0; display: grid; gap: 6px; }
+
+.principal { display: flex; flex-direction: column; min-width: 0; }
+/* faixa nas cores das três listras do escudo */
+.faixa { height: 5px; background: linear-gradient(90deg, var(--preto) 0 33.3%, var(--prata) 33.3% 66.6%, var(--vermelho) 66.6% 100%); }
+.cabecalho { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; align-items: end; padding: 22px 28px 14px; }
+.acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+main { padding: 0 28px 24px; flex: 1; outline: none; }
+.rodape { margin: 0 28px; padding: 14px 0 24px; border-top: 1px solid var(--linha); font-size: 0.8125rem; color: var(--suave); display: grid; gap: 4px; }
+
+/* ---------- Botões e campos ---------- */
+.btn {
+  border: 1px solid var(--linha); background: var(--painel); border-radius: 8px;
+  padding: 8px 14px; cursor: pointer; font-weight: 500; text-decoration: none; color: var(--tinta); white-space: nowrap;
+}
+.btn:hover { border-color: var(--azul); color: var(--azul); }
+.btn-primario { background: var(--azul); border-color: var(--azul); color: #fff; }
+.btn-primario:hover { background: var(--azul-900); color: #fff; }
+.btn-fantasma { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
+.btn-fantasma:hover { color: #fff; border-color: var(--ouro-claro); }
+
+input, select {
+  width: 100%; padding: 9px 11px; background: var(--painel);
+  border: 1px solid var(--linha); border-radius: 8px;
+}
+input:hover, select:hover { border-color: #b9bfce; }
+
+/* ---------- Painéis ---------- */
+.painel { background: var(--painel); border: 1px solid var(--linha); border-radius: var(--raio); }
+.painel-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--linha); }
+.painel-corpo { padding: 16px; }
+.nota { color: var(--suave); font-size: 0.8125rem; }
+
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.indicador { background: var(--painel); border: 1px solid var(--linha); border-top: 3px solid var(--azul); border-radius: var(--raio); padding: 12px 16px; }
+.indicador:nth-child(4n+2) { border-top-color: var(--ouro); }
+.indicador:nth-child(4n+3) { border-top-color: var(--vermelho); }
+.indicador:nth-child(4n) { border-top-color: var(--preto); }
+.indicador b { display: block; font-size: 1.875rem; font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums; }
+
+/* ---------- Gráfico por ano ---------- */
+.chaves { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.8125rem; color: var(--suave); }
+.chaves span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: var(--c); }
+.barras { display: grid; gap: 8px; }
+.barra { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) 3rem; gap: 12px; align-items: center; text-decoration: none; color: inherit; font-variant-numeric: tabular-nums; }
+.barra:hover b { color: var(--azul); text-decoration: underline; }
+.barra .trilho { display: flex; gap: 2px; height: 18px; }
+.barra i { display: block; min-width: 3px; background: var(--c); }
+.barra i:last-child { border-radius: 0 4px 4px 0; }
+.barra em { font-style: normal; text-align: right; color: var(--suave); }
+
+/* ---------- Filtros e tabela ---------- */
+.filtros { display: grid; grid-template-columns: repeat(3, minmax(130px, 1fr)) minmax(220px, 2fr); gap: 12px; padding: 14px 16px; margin-bottom: 14px; }
+.rolagem { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+tbody tr:last-child td { border-bottom: 0; }
+th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--suave); font-weight: 600; white-space: nowrap; }
+th button { all: unset; cursor: pointer; }
+th button:focus-visible { outline: 3px solid var(--ouro); }
+th[aria-sort="ascending"] button::after { content: " ▲"; }
+th[aria-sort="descending"] button::after { content: " ▼"; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.clicavel { cursor: pointer; }
+tr.clicavel:hover { background: var(--azul-100); }
+td a.nome { font-weight: 600; text-decoration: none; color: var(--tinta); }
+tr.clicavel:hover a.nome { color: var(--azul); text-decoration: underline; }
+.sub { display: block; font-size: 0.8125rem; color: var(--suave); line-height: 1.4; }
+.vazio { padding: 32px; text-align: center; color: var(--suave); }
+.paginas { display: flex; gap: 8px; align-items: center; justify-content: flex-end; padding: 10px 16px; border-top: 1px solid var(--linha); font-variant-numeric: tabular-nums; }
+
+/* ---------- Selos ---------- */
+.selo { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; background: var(--out-f); color: var(--out-t); }
+.g-ok  { background: var(--ok-f);  color: var(--ok-t); }
+.g-apr { background: var(--apr-f); color: var(--apr-t); }
+.g-rep { background: var(--rep-f); color: var(--rep-t); }
+.g-can { background: var(--can-f); color: var(--can-t); }
+
+/* ---------- Ficha do estudante ---------- */
+.ficha-topo { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; padding: 18px; border-left: 5px solid var(--azul); margin-bottom: 14px; }
+.avatar { width: 62px; height: 62px; border-radius: 50%; background: var(--azul-900); color: var(--ouro-claro); display: grid; place-items: center; font-weight: 650; font-size: 1.25rem; border: 3px solid var(--ouro); flex: none; }
+.ficha-topo h2 { font-size: 1.375rem; letter-spacing: -0.01em; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 4px; color: var(--suave); font-variant-numeric: tabular-nums; }
+.chips b { color: var(--tinta); font-weight: 600; }
+.abas { display: flex; gap: 2px; border-bottom: 1px solid var(--linha); margin-bottom: 14px; overflow-x: auto; }
+.abas button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 16px; cursor: pointer; color: var(--suave); font-weight: 600; white-space: nowrap; }
+.abas button[aria-selected="true"] { color: var(--azul); border-bottom-color: var(--ouro); }
+.secao + .secao { margin-top: 14px; }
+.campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 20px; margin: 0; padding: 6px 16px 14px; }
+.campos div { padding: 10px 0; border-bottom: 1px solid var(--prata); min-width: 0; }
+.campos dd { margin: 2px 0 0; font-weight: 500; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.campos dd.nada { color: #8c93a3; font-weight: 400; }
+.titulo-secao { display: none; }
+
+/* ---------- Turmas e legenda ---------- */
+.ano-bloco { margin-bottom: 18px; }
+.ano-bloco h2 { margin-bottom: 8px; display: flex; gap: 10px; align-items: baseline; }
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.turma { display: block; padding: 14px 16px; text-decoration: none; color: inherit; border-top: 3px solid var(--azul); }
+.turma:hover { border-color: var(--ouro); }
+.turma b { display: block; font-size: 1.0625rem; }
+.legenda { display: grid; gap: 14px; }
+.legenda ul { list-style: none; margin: 0; padding: 12px 16px; display: grid; gap: 10px 20px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.legenda li { display: flex; gap: 10px; align-items: baseline; }
+.legenda .selo { min-width: 3.4rem; text-align: center; }
+
+/* ---------- Tela de senha ---------- */
+.tranca { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 50% 20%, var(--azul), var(--azul-900) 70%); }
+.tranca-caixa { background: var(--painel); border-radius: 14px; border-top: 5px solid var(--ouro); padding: 28px; width: min(360px, 100%); display: grid; gap: 10px; text-align: center; }
+.tranca-caixa .rotulo { text-align: left; }
+.erro { color: var(--vermelho); min-height: 1.5em; }
+
+/* ---------- Telas menores ---------- */
+@media (max-width: 900px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .lateral { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; border-right: 0; border-bottom: 3px solid var(--ouro); }
+  .marca .brasao { width: 40px; }
+  .lateral nav { display: flex; flex-wrap: wrap; width: 100%; }
+  .lateral nav a { border-left: 0; padding: 6px 10px; }
+  .lateral-pe { display: none; }
+  .cabecalho, main { padding-left: 16px; padding-right: 16px; }
+  .rodape { margin: 0 16px; }
+  .filtros { grid-template-columns: 1fr 1fr; }
+  .filtros .larga { grid-column: 1 / -1; }
+  input, select { font-size: 1rem; }
+  table.lista thead { display: none; }
+  table.lista, table.lista tbody, table.lista tr, table.lista td { display: block; }
+  table.lista tr { padding: 10px 16px; border-bottom: 1px solid var(--linha); }
+  table.lista td { padding: 1px 0; border: 0; }
+  table.lista td[data-rot]::before { content: attr(data-rot) ": "; color: var(--suave); font-size: 0.8125rem; }
+}
+
+/* ---------- Impressão: a ficha sai completa, com as quatro seções ---------- */
+@media print {
+  @page { margin: 12mm; }
+  body { background: #fff; font-size: 10.5px; }
+  .lateral, .acoes, .abas, .filtros, .paginas { display: none !important; }
+  .app { display: block; }
+  .cabecalho, main { padding: 6px 0; }
+  .rodape { margin: 8px 0 0; }
+  .painel, .indicador { border-color: #bbb; }
+  .secao { display: block !important; break-inside: avoid; }
+  .titulo-secao { display: block; }
+  .campos { grid-template-columns: repeat(3, 1fr); }
+  .faixa, .selo, .barra i, .brasao, .avatar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* ---------- Certificado ---------- */
+dialog.cert { width: min(1100px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 0; border: 0; border-top: 5px solid var(--ouro); border-radius: 12px; background: var(--fundo); color: var(--tinta); }
+dialog.cert::backdrop { background: rgba(4, 18, 61, .72); }
+.cert-cab { display: flex; flex-wrap: wrap; gap: 10px 20px; justify-content: space-between; align-items: center; padding: 14px 18px; background: var(--painel); border-bottom: 1px solid var(--linha); position: sticky; top: 0; }
+.cert-campos { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 18px 0; }
+.cert-campos label { flex: 1 1 200px; max-width: 320px; }
+.cert-avisos { padding: 10px 18px 0; font-size: 0.8125rem; color: var(--can-t); }
+.cert-paginas { display: grid; gap: 14px; padding: 12px 18px 18px; }
+.cert-paginas canvas { width: 100%; height: auto; display: block; border: 1px solid var(--linha); background: #fff; }
+#certImpressao { display: none; }
+@media print {
+  body.imprimindo-cert > :not(#certImpressao) { display: none !important; }
+  body.imprimindo-cert { margin: 0; }
+  body.imprimindo-cert #certImpressao { display: block; }
+  #certImpressao img { display: block; width: 297mm; height: 209.6mm; break-after: page; }
+  #certImpressao img:last-child { break-after: auto; }
+}

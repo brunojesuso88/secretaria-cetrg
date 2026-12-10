@@ -1,0 +1,14 @@
+# Lista de permissões: TUDO é ignorado, exceto o código-fonte abaixo.
+# Dados de alunos (fichas/, *.csv, relatórios, secretaria*.html) nunca entram no repositório.
+*
+!.gitignore
+!README.md
+!site_secretaria/
+!site_secretaria/gerar_site.js
+!site_secretaria/fonte/
+!site_secretaria/fonte/modelo.html
+!site_secretaria/fonte/estilo.css
+!site_secretaria/fonte/app.js
+!site_secretaria/fonte/certificado.js
+!site_secretaria/fonte/brasao.jpg
+!site_secretaria/fonte/brasao_ma.png

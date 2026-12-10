@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Secretaria Escolar · C.E.T.R.G. Brejinho</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+
+<!-- Tela de senha (aparece só na versão protegida) -->
+<div class="tranca" id="tranca" hidden>
+  <form class="tranca-caixa" id="trancaForm">
+    <img class="brasao brasao-g" alt="Brasão do C.E.T.R.G. – Anexo II, Povoado Brejinho" src="__BRASAO__">
+    <h1>Secretaria Escolar</h1>
+    <p>Os dados dos estudantes estão protegidos. Digite a senha da secretaria.</p>
+    <label class="rotulo" for="senha">Senha</label>
+    <input type="password" id="senha" autocomplete="current-password" required>
+    <button class="btn btn-primario" type="submit">Abrir</button>
+    <p class="erro" id="trancaErro" role="alert"></p>
+  </form>
+</div>
+
+<div class="app" id="app" hidden>
+  <aside class="lateral">
+    <div class="marca">
+      <img class="brasao" alt="Brasão do C.E.T.R.G. – Anexo II, Povoado Brejinho" src="__BRASAO__">
+      <div>
+        <strong>C.E.T.R.G.</strong>
+        <span>Anexo II · Brejinho</span>
+      </div>
+    </div>
+    <nav aria-label="Seções">
+      <a href="#/visao" data-nav="visao">Visão geral</a>
+      <a href="#/estudantes" data-nav="estudantes">Estudantes</a>
+      <a href="#/turmas" data-nav="turmas">Turmas</a>
+      <a href="#/legenda" data-nav="legenda">Situações</a>
+    </nav>
+    <div class="lateral-pe">
+      <p>INEP 21256616</p>
+      <p id="coletadoEm"></p>
+      <button class="btn btn-fantasma" id="btnSair" type="button" hidden>Bloquear</button>
+    </div>
+  </aside>
+
+  <div class="principal">
+    <div class="faixa" aria-hidden="true"></div>
+    <header class="cabecalho">
+      <div>
+        <p class="rotulo">Secretaria Escolar · Registro de estudantes da 3ª série</p>
+        <h1 id="titulo">Visão geral</h1>
+      </div>
+      <div class="acoes" id="acoes"></div>
+    </header>
+    <main id="conteudo" tabindex="-1"></main>
+    <footer class="rodape">
+      <p><strong>Dados pessoais protegidos pela LGPD, inclusive de menores de idade.</strong> Uso exclusivo da secretaria escolar: não envie este arquivo por mensagem ou e-mail e não o publique na internet.</p>
+      <p>Cópia de consulta do SIAEP. Confira no sistema antes de emitir documentos oficiais.</p>
+    </footer>
+  </div>
+</div>
+
+<script>/*__DADOS__*/</script>
+<script>/*__CERT__*/</script>
+<script>/*__APP__*/</script>
+</body>
+</html>
