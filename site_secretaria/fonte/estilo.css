@@ -240,3 +240,12 @@ dialog.cert::backdrop { background: rgba(4, 18, 61, .72); }
   #certImpressao img { display: block; width: 297mm; height: 209.6mm; break-after: page; }
   #certImpressao img:last-child { break-after: auto; }
 }
+
+.tranca-caixa .mostrar { display: flex; gap: 8px; align-items: center; justify-content: flex-start; font-size: 0.875rem; color: var(--suave); }
+.tranca-caixa .mostrar input { width: auto; }
+.tranca-caixa input#senha { font-size: 1rem; }
+@media (max-width: 900px) {
+  .lateral-pe { display: block; margin: 0; padding: 0; width: auto; margin-left: auto; order: -1; }
+  .lateral-pe p { display: none; }
+  .marca { order: -2; }
+}

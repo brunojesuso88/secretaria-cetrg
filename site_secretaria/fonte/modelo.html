@@ -16,7 +16,8 @@
     <h1>Secretaria Escolar</h1>
     <p>Os dados dos estudantes estão protegidos. Digite a senha da secretaria.</p>
     <label class="rotulo" for="senha">Senha</label>
-    <input type="password" id="senha" autocomplete="current-password" required>
+    <input type="password" id="senha" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <label class="mostrar"><input type="checkbox" id="verSenha"> Mostrar a senha</label>
     <button class="btn btn-primario" type="submit">Abrir</button>
     <p class="erro" id="trancaErro" role="alert"></p>
   </form>

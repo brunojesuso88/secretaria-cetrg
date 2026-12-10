@@ -364,14 +364,32 @@
   if (window.CIFRADO) {
     $("tranca").hidden = false;
     $("senha").focus();
+    $("verSenha").addEventListener("change", function () { $("senha").type = this.checked ? "text" : "password"; });
     $("btnSair").hidden = false;
     $("btnSair").addEventListener("click", function () { location.hash = ""; location.reload(); });
     $("trancaForm").addEventListener("submit", function (e) {
       e.preventDefault();
-      $("trancaErro").textContent = "Abrindo…";
-      abrir($("senha").value, window.CIFRADO).then(function (d) {
-        $("senha").value = ""; $("trancaErro").textContent = ""; iniciar(d);
-      }, function () { $("trancaErro").textContent = "Senha incorreta. Tente novamente."; $("senha").select(); });
+      var msg = $("trancaErro"), digitada = $("senha").value;
+      if (!window.crypto || !window.crypto.subtle) {
+        msg.textContent = "Este navegador não consegue abrir a página. Use o endereço com https:// no Chrome, Edge ou Safari atualizados.";
+        return;
+      }
+      msg.textContent = "Abrindo…";
+      // teclado de celular costuma acrescentar um espaço no fim
+      var limpa = digitada.trim().normalize("NFC");
+      abrir(digitada, window.CIFRADO)
+        .catch(function (erro) { if (limpa === digitada) throw erro; return abrir(limpa, window.CIFRADO); })
+        .then(function (d) {
+          $("senha").value = ""; $("senha").type = "password"; $("verSenha").checked = false; msg.textContent = "";
+          iniciar(d);
+        })
+        .catch(function (erro) {
+          if (erro && erro.name === "OperationError") {
+            msg.textContent = "Senha incorreta. Marque \u201cMostrar a senha\u201d e confira hífens, espaços e maiúsculas.";
+          } else {
+            msg.textContent = "Não foi possível abrir neste aparelho: " + (erro && (erro.message || erro.name));
+          }
+        });
     });
   } else {
     iniciar(window.DADOS);

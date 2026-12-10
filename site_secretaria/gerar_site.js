@@ -143,6 +143,13 @@ function enviar() {
 }
 
 (async () => {
+  // troca só o código da página publicada; o bloco cifrado (e a senha) continuam os mesmos
+  if (process.argv.includes('--atualizar-pagina')) {
+    const bloco = ler(path.join(RAIZ, 'docs', 'index.html')).match(/window\.CIFRADO=\{[^}]*\};/);
+    if (!bloco) throw new Error('Não há página cifrada publicada para atualizar.');
+    montar(bloco[0], '../docs/index.html');
+    return enviar();
+  }
   const publicar = process.argv.includes('--publicar');
   if (!publicar && !process.argv.includes('--proteger')) return montar('window.DADOS=' + seguro(JSON.stringify(dados)) + ';', 'secretaria.html');
   const minimo = publicar ? 20 : 10;
