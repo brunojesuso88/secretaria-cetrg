@@ -174,7 +174,9 @@ tr.clicavel:hover a.nome { color: var(--azul); text-decoration: underline; }
 .ano-bloco { margin-bottom: 18px; }
 .ano-bloco h2 { margin-bottom: 8px; display: flex; gap: 10px; align-items: baseline; }
 .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-.turma { display: block; padding: 14px 16px; text-decoration: none; color: inherit; border-top: 3px solid var(--azul); }
+.turma { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; color: inherit; border-top: 3px solid var(--azul); }
+.turma > a { display: block; text-decoration: none; color: inherit; }
+.turma .lote { align-self: flex-start; }
 .turma:hover { border-color: var(--ouro); }
 .turma b { display: block; font-size: 1.0625rem; }
 .legenda { display: grid; gap: 14px; }
