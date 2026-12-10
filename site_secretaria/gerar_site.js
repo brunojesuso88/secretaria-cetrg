@@ -98,16 +98,34 @@ function perguntarOculto(texto) {
     if (!process.stdin.isTTY) return reject(new Error('Rode este comando em um terminal, para digitar a senha.'));
     process.stdout.write(texto);
     let s = '';
-    process.stdin.setRawMode(true); process.stdin.resume(); process.stdin.setEncoding('utf8');
+    process.stdin.setRawMode(true); process.stdin.setEncoding('utf8'); process.stdin.resume();
     const tecla = ch => {
       for (const c of ch) {
-        if (c === '\r' || c === '\n') { process.stdin.setRawMode(false); process.stdin.pause(); process.stdin.off('data', tecla); process.stdout.write('\n'); return resolve(s); }
-        if (c === '\u0003') process.exit(1);
-        if (c === '\u0008' || c === '\u007f') s = s.slice(0, -1); else s += c;
+        if (c === '\r' || c === '\n') {
+          if (!s) continue;                 // ignora Enter antes de digitar qualquer coisa
+          process.stdin.setRawMode(false); process.stdin.pause(); process.stdin.off('data', tecla); process.stdout.write('\n');
+          return resolve(s);
+        }
+        if (c === '\u0003') { process.stdin.setRawMode(false); process.stdout.write('\nCancelado.\n'); process.exit(1); }
+        if (c === '\u0008' || c === '\u007f') { if (s) { s = s.slice(0, -1); process.stdout.write('\b \b'); } continue; }
+        if (c >= ' ') { s += c; process.stdout.write('*'); }
       }
     };
     process.stdin.on('data', tecla);
   });
+}
+
+// pede a senha duas vezes e repete até valer, sem encerrar o programa
+async function criarSenha(minimo, publicar) {
+  for (;;) {
+    const s1 = await perguntarOculto('Crie a senha da secretaria (mínimo ' + minimo + ' caracteres): ');
+    if (s1.length < minimo || (publicar && new Set(s1.toLowerCase()).size < 10)) {
+      console.log('Senha fraca (' + s1.length + ' caracteres digitados). Use pelo menos ' + minimo + ', bem variados. Tente de novo, ou Ctrl+C para sair.');
+      continue;
+    }
+    if (s1 !== await perguntarOculto('Digite a senha novamente: ')) { console.log('As senhas não conferem. Tente de novo.'); continue; }
+    return s1;
+  }
 }
 
 // só envia se o arquivo não tiver nenhum nome, CPF ou nome de mãe legível
@@ -129,9 +147,7 @@ function enviar() {
   if (!publicar && !process.argv.includes('--proteger')) return montar('window.DADOS=' + seguro(JSON.stringify(dados)) + ';', 'secretaria.html');
   const minimo = publicar ? 20 : 10;
   if (publicar) console.log('A página ficará na internet: a senha é a única proteção.\nUse 4 ou mais palavras sem relação entre si, nada que se refira à escola ou a você.');
-  const s1 = await perguntarOculto('Crie a senha da secretaria (mínimo ' + minimo + ' caracteres): ');
-  if (s1.length < minimo || (publicar && new Set(s1.toLowerCase()).size < 10)) throw new Error('Senha fraca: use pelo menos ' + minimo + ' caracteres variados.');
-  if (s1 !== await perguntarOculto('Digite a senha novamente: ')) throw new Error('As senhas não conferem.');
+  const s1 = await criarSenha(minimo, publicar);
   const iter = 600000, salt = crypto.randomBytes(16), iv = crypto.randomBytes(12);
   const cifra = crypto.createCipheriv('aes-256-gcm', crypto.pbkdf2Sync(s1, salt, iter, 32, 'sha256'), iv);
   const corpo = Buffer.concat([cifra.update(JSON.stringify(dados), 'utf8'), cifra.final(), cifra.getAuthTag()]);
