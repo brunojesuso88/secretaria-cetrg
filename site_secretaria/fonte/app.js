@@ -325,7 +325,8 @@
     $("titulo").textContent = "Turmas";
     $("conteudo").innerHTML = anos().map(function (y) {
       var ts = D.turmas.filter(function (t) { return t.ano === y; });
-      return '<div class="ano-bloco"><h2>' + y + ' <span class="nota">' + plural(ts.length, "turma", "turmas") + '</span></h2><div class="grade">' + ts.map(function (t) {
+      var nAno = ts.reduce(function (n, t) { return n + concluintes(t).length; }, 0);
+      return '<div class="ano-bloco"><h2>' + y + ' <span class="nota">' + plural(ts.length, "turma", "turmas") + '</span></h2>' + (nAno ? '<button type="button" class="btn lote" data-lote-ano="' + y + '">Baixar certificados da 3ª série de ' + y + " (" + nAno + ")</button>" : "") + '<div class="grade">' + ts.map(function (t) {
         var n = concluintes(t).length;
         return '<div class="painel turma"><a href="#/estudantes" data-turma="' + esc(t.cod) + '" data-ano="' + y + '"><b>' + esc(t.num) + '</b><span class="sub">' + esc(t.etapa) + '</span><span class="sub">' + esc(t.turno.toLowerCase()) + " · " + plural(t.total, "matrícula", "matrículas") + " · turma " + esc(t.cod) + "</span></a>" +
           (n ? '<button type="button" class="btn lote" data-lote="' + esc(t.cod) + '" data-ano="' + y + '">Baixar certificados (' + n + ")</button>" : '<span class="sub">Nenhum certificado a emitir</span>') + "</div>";
@@ -337,6 +338,18 @@
         var itens = concluintes(t), rot = b.textContent;
         b.disabled = true;
         window.Certificado.lote(itens, "Certificados - " + t.num + " " + t.ano + " (" + t.turno.toLowerCase() + ").pdf", function (i, n) {
+          b.textContent = "Gerando " + i + " de " + n + "…";
+        }).then(function () { b.textContent = rot; b.disabled = false; },
+          function () { b.textContent = "Erro ao gerar"; b.disabled = false; });
+      });
+    });
+    // lote do ano: todas as turmas de 3ª série daquele ano, turma por turma, em um único PDF
+    $("conteudo").querySelectorAll("[data-lote-ano]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var ano = b.dataset.loteAno, itens = [], rot = b.textContent;
+        D.turmas.filter(function (t) { return t.ano === ano; }).forEach(function (t) { itens = itens.concat(concluintes(t)); });
+        b.disabled = true;
+        window.Certificado.lote(itens, "Certificados - 3ª série " + ano + ".pdf", function (i, n) {
           b.textContent = "Gerando " + i + " de " + n + "…";
         }).then(function () { b.textContent = rot; b.disabled = false; },
           function () { b.textContent = "Erro ao gerar"; b.disabled = false; });

@@ -264,3 +264,4 @@ dialog.cert::backdrop { background: rgba(4, 18, 61, .72); }
 .passos{max-width:65ch;line-height:1.6}
 .passos li{margin-bottom:6px}
 @media print{.filtro-pend,.atalhos{display:none}}
+.ano-bloco > .lote { margin: 0 0 10px; }

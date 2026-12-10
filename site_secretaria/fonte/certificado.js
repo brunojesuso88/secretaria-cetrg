@@ -107,16 +107,21 @@ window.Certificado = (function () {
     c.textBaseline = "alphabetic";
     return [t, c];
   }
-  // a moldura ocupa a folha quase até a borda (a impressora não imprime os últimos milímetros)
-  var AMPLIA = 1.0099;
+  // Folha cheia: a moldura é esticada até ficar a FOLGA mm da borda nos quatro lados (impressão sem
+  // bordas da HP Smart Tank 584). O texto é ampliado só um pouco (AMPLIA), sem deformar as letras.
+  var FOLGA = 1.0, AMPLIA = 1.0099, EXT = 2.5;   // EXT = distância do filete externo antes de esticar
   function encher(c) {
     c.translate(LARG / 2, ALT / 2); c.scale(AMPLIA, AMPLIA); c.translate(-LARG / 2, -ALT / 2);
+  }
+  function esticarMoldura(c) {
+    var sx = (LARG / 2 - FOLGA) / (LARG / 2 - EXT), sy = (ALT / 2 - FOLGA) / (ALT / 2 - EXT);
+    c.translate(LARG / 2, ALT / 2); c.scale(sx, sy); c.translate(-LARG / 2, -ALT / 2);
   }
 
   function frente(d) {
     var par = novaTela(), t = par[0], c = par[1], m = LARG / 2;
+    c.save(); esticarMoldura(c); moldura(c); c.restore();
     encher(c);
-    moldura(c);
     c.drawImage(brasao, 140.4, 13, 16.2, 15.6);
     c.fillStyle = "#000";
     fonte(c, 12, TIMES);
