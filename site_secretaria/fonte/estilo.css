@@ -249,3 +249,16 @@ dialog.cert::backdrop { background: rgba(4, 18, 61, .72); }
   .lateral-pe p { display: none; }
   .marca { order: -2; }
 }
+
+/* atalhos da tela inicial, pendências e atualização */
+.atalhos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:20px}
+.atalho{display:flex;flex-direction:column;gap:4px;padding:18px 20px;border-radius:12px;border:2px solid currentColor;text-decoration:none;color:var(--azul-900);background:var(--painel)}
+.atalho b{font-size:1.125rem;line-height:1.3}
+.atalho span{font-size:.8125rem;line-height:1.4}
+.atalho.principal{background:var(--azul);border-color:var(--azul);color:#fff}
+.atalho:hover{filter:brightness(1.08)}
+.filtro-pend button{font:inherit;text-align:start;cursor:pointer}
+.filtro-pend button[aria-pressed="true"]{outline:3px solid currentColor;outline-offset:-3px}
+.passos{max-width:65ch;line-height:1.6}
+.passos li{margin-bottom:6px}
+@media print{.filtro-pend,.atalhos{display:none}}

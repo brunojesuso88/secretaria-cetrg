@@ -128,6 +128,17 @@ async function criarSenha(minimo, publicar) {
   }
 }
 
+// true/false: a senha abre a página publicada; null: ainda não há página cifrada
+function senhaAtual(senha) {
+  const arq = path.join(RAIZ, 'docs', 'index.html');
+  const bloco = fs.existsSync(arq) && ler(arq).match(/window\.CIFRADO=(\{[^}]*\});/);
+  if (!bloco) return null;
+  const c = JSON.parse(bloco[1]), buf = Buffer.from(c.dados, 'base64');
+  const d = crypto.createDecipheriv('aes-256-gcm', crypto.pbkdf2Sync(senha, Buffer.from(c.salt, 'base64'), c.iter, 32, 'sha256'), Buffer.from(c.iv, 'base64'));
+  d.setAuthTag(buf.subarray(-16));
+  try { d.update(buf.subarray(0, -16)); d.final(); return true; } catch { return false; }
+}
+
 // só envia se o arquivo não tiver nenhum nome, CPF ou nome de mãe legível
 function enviar() {
   const { execFileSync } = require('child_process');
@@ -154,7 +165,13 @@ function enviar() {
   if (!publicar && !process.argv.includes('--proteger')) return montar('window.DADOS=' + seguro(JSON.stringify(dados)) + ';', 'secretaria.html');
   const minimo = publicar ? 20 : 10;
   if (publicar) console.log('A página ficará na internet: a senha é a única proteção.\nUse 4 ou mais palavras sem relação entre si, nada que se refira à escola ou a você.');
-  const s1 = await criarSenha(minimo, publicar);
+  let s1;
+  for (;;) {
+    s1 = await criarSenha(minimo, publicar);
+    if (!publicar || senhaAtual(s1) !== false) break;
+    console.log('ATENÇÃO: esta senha é DIFERENTE da usada na página publicada.');
+    if ((await perguntarOculto('Digite TROCAR para mudar a senha, ou qualquer outra coisa para tentar de novo: ')) === 'TROCAR') break;
+  }
   const iter = 600000, salt = crypto.randomBytes(16), iv = crypto.randomBytes(12);
   const cifra = crypto.createCipheriv('aes-256-gcm', crypto.pbkdf2Sync(s1, salt, iter, 32, 'sha256'), iv);
   const corpo = Buffer.concat([cifra.update(JSON.stringify(dados), 'utf8'), cifra.final(), cifra.getAuthTag()]);

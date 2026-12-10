@@ -14,3 +14,8 @@ node site_secretaria/gerar_site.js              # versão sem senha, uso local
 node site_secretaria/gerar_site.js --proteger   # versão cifrada com senha
 node site_secretaria/gerar_site.js --publicar   # cifra e publica em docs/ (GitHub Pages)
 ```
+
+## Atualizar os dados
+
+No computador da secretaria (Chrome com a extensão OpenCLI, Node e Git), dois cliques em `Atualizar dados.bat`.
+Ele apenas lê o SIAEP, atualiza as turmas de 3ª série do ano atual e pergunta se deve publicar.
