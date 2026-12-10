@@ -247,6 +247,15 @@ dialog.cert::backdrop { background: rgba(4, 18, 61, .72); }
   #certImpressao img { display: block; width: 297mm; height: 209.6mm; break-after: page; }
   #certImpressao img:last-child { break-after: auto; }
 }
+
+.tranca-caixa .mostrar { display: flex; gap: 8px; align-items: center; justify-content: flex-start; font-size: 0.875rem; color: var(--suave); }
+.tranca-caixa .mostrar input { width: auto; }
+.tranca-caixa input#senha { font-size: 1rem; }
+@media (max-width: 900px) {
+  .lateral-pe { display: block; margin: 0; padding: 0; width: auto; margin-left: auto; order: -1; }
+  .lateral-pe p { display: none; }
+  .marca { order: -2; }
+}
 </style>
 </head>
 <body>
@@ -258,7 +267,8 @@ dialog.cert::backdrop { background: rgba(4, 18, 61, .72); }
     <h1>Secretaria Escolar</h1>
     <p>Os dados dos estudantes estão protegidos. Digite a senha da secretaria.</p>
     <label class="rotulo" for="senha">Senha</label>
-    <input type="password" id="senha" autocomplete="current-password" required>
+    <input type="password" id="senha" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <label class="mostrar"><input type="checkbox" id="verSenha"> Mostrar a senha</label>
     <button class="btn btn-primario" type="submit">Abrir</button>
     <p class="erro" id="trancaErro" role="alert"></p>
   </form>
@@ -979,14 +989,32 @@ window.Certificado = (function () {
   if (window.CIFRADO) {
     $("tranca").hidden = false;
     $("senha").focus();
+    $("verSenha").addEventListener("change", function () { $("senha").type = this.checked ? "text" : "password"; });
     $("btnSair").hidden = false;
     $("btnSair").addEventListener("click", function () { location.hash = ""; location.reload(); });
     $("trancaForm").addEventListener("submit", function (e) {
       e.preventDefault();
-      $("trancaErro").textContent = "Abrindo…";
-      abrir($("senha").value, window.CIFRADO).then(function (d) {
-        $("senha").value = ""; $("trancaErro").textContent = ""; iniciar(d);
-      }, function () { $("trancaErro").textContent = "Senha incorreta. Tente novamente."; $("senha").select(); });
+      var msg = $("trancaErro"), digitada = $("senha").value;
+      if (!window.crypto || !window.crypto.subtle) {
+        msg.textContent = "Este navegador não consegue abrir a página. Use o endereço com https:// no Chrome, Edge ou Safari atualizados.";
+        return;
+      }
+      msg.textContent = "Abrindo…";
+      // teclado de celular costuma acrescentar um espaço no fim
+      var limpa = digitada.trim().normalize("NFC");
+      abrir(digitada, window.CIFRADO)
+        .catch(function (erro) { if (limpa === digitada) throw erro; return abrir(limpa, window.CIFRADO); })
+        .then(function (d) {
+          $("senha").value = ""; $("senha").type = "password"; $("verSenha").checked = false; msg.textContent = "";
+          iniciar(d);
+        })
+        .catch(function (erro) {
+          if (erro && erro.name === "OperationError") {
+            msg.textContent = "Senha incorreta. Marque \u201cMostrar a senha\u201d e confira hífens, espaços e maiúsculas.";
+          } else {
+            msg.textContent = "Não foi possível abrir neste aparelho: " + (erro && (erro.message || erro.name));
+          }
+        });
     });
   } else {
     iniciar(window.DADOS);
