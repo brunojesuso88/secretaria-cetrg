@@ -269,7 +269,7 @@ window.Certificado = (function () {
     var x = aluno.ficha.cert;
     return {
       nome: aluno.nome, mae: aluno.mae, pai: x.pai, nasc: partesBr(aluno.nasc), mun: x.mun, uf: x.uf,
-      doc: x.rg
+      doc: x.cpf   // o CPF é o número de identificação (Lei 14.534/2023): vai no espaço do RG
     };
   }
   function comBrasao() { return brasao.complete ? Promise.resolve() : brasao.decode(); }
@@ -302,7 +302,7 @@ window.Certificado = (function () {
     q("loteAvisos").textContent = "Confira a data de conclusão na ata da escola. Dados que faltam no cadastro saem em branco: complete à mão ou emita esse aluno pela ficha.";
     q("loteLista").innerHTML = "";
     bases.forEach(function (d) {
-      var falta = [["mae", "mãe"], ["pai", "pai"], ["mun", "município"], ["uf", "estado"], ["doc", "RG"]]
+      var falta = [["mae", "mãe"], ["pai", "pai"], ["mun", "município"], ["uf", "estado"], ["doc", "CPF"]]
         .filter(function (x) { return !d[x[0]]; }).map(function (x) { return x[1]; });
       var li = document.createElement("li");
       li.textContent = d.nome + (falta.length ? " — falta: " + falta.join(", ") : "");
@@ -391,7 +391,7 @@ window.Certificado = (function () {
     telas[1].setAttribute("aria-label", "Verso do certificado");
     el("certPaginas").replaceChildren(telas[0], telas[1]);
 
-    var falta = [["mae", "nome da mãe"], ["pai", "nome do pai"], ["mun", "município de nascimento"], ["uf", "estado de nascimento"], ["doc", "número do RG"]]
+    var falta = [["mae", "nome da mãe"], ["pai", "nome do pai"], ["mun", "município de nascimento"], ["uf", "estado de nascimento"], ["doc", "CPF"]]
       .filter(function (x) { return !d[x[0]]; }).map(function (x) { return x[1]; });
     var avisos = [];
     if (falta.length) avisos.push("Em branco no certificado: " + falta.join(", ") + ".");
@@ -406,7 +406,7 @@ window.Certificado = (function () {
     el("certAluno").textContent = aluno.nome + " · código " + aluno.cod + " · concluiu a 3ª série em " + matricula.ano + " (" + matricula.sit + ")";
     // datas sempre editáveis; os demais campos só aparecem quando faltam no cadastro
     var h = campo("concl", "Data de conclusão", "date", matricula.ano + "-12-31") + campo("emis", "Data de emissão", "date", hoje());
-    [["pai", "Nome do pai"], ["mun", "Município de nascimento"], ["uf", "Estado de nascimento"], ["doc", "Número do RG"]].forEach(function (c) {
+    [["pai", "Nome do pai"], ["mun", "Município de nascimento"], ["uf", "Estado de nascimento"], ["doc", "Número do CPF"]].forEach(function (c) {
       if (!base[c[0]]) h += campo(c[0], c[1], "text", "");
     });
     el("certForm").innerHTML = h;
