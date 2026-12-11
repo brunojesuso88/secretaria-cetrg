@@ -113,7 +113,7 @@ window.Certificado = (function () {
   function frente(d) {
     var par = novaTela(), t = par[0], c = par[1], m = LARG / 2;
     moldura(c);
-    c.drawImage(brasao, 140.4, 13, 16.2, 15.6);
+    c.drawImage(brasao, m - 8.25, 12.9, 16.5, 16.5);
     c.fillStyle = "#000";
     fonte(c, 12, TIMES);
     texto(c, "ESTADO DO MARANHÃO", m, 33.7, "center");
