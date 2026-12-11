@@ -573,10 +573,49 @@ window.Certificado = (function () {
     return new Blob(pedacos, { type: "application/pdf" });
   }
 
+  /* ---------- ZIP sem compressão (os PDFs já são JPEG) ---------- */
+  var TABELA = (function () {
+    var t = [], n, k, c;
+    for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(b) {
+    var c = 0xffffffff;
+    for (var i = 0; i < b.length; i++) c = TABELA[(c ^ b[i]) & 255] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+  // arquivos: [{ nome, bytes }]
+  function montarZip(arquivos) {
+    var enc = new TextEncoder(), corpo = [], indice = [], pos = 0, tamIndice = 0;
+    var d = new Date();
+    var hora = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    var dia = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    function bloco(campos) {                      // [valor, bytes] em little-endian
+      var out = [];
+      campos.forEach(function (c) { for (var i = 0; i < c[1]; i++) out.push((c[0] >>> (8 * i)) & 255); });
+      return new Uint8Array(out);
+    }
+    arquivos.forEach(function (a) {
+      var nome = enc.encode(a.nome), crc = crc32(a.bytes), n = a.bytes.length;
+      // bit 11: nome em UTF-8, para os acentos
+      var comum = [[20, 2], [0x800, 2], [0, 2], [hora, 2], [dia, 2], [crc, 4], [n, 4], [n, 4], [nome.length, 2], [0, 2]];
+      var local = bloco([[0x04034b50, 4]].concat(comum));
+      var central = bloco([[0x02014b50, 4], [20, 2]].concat(comum, [[0, 2], [0, 2], [0, 2], [0, 4], [pos, 4]]));
+      corpo.push(local, nome, a.bytes);
+      indice.push(central, nome);
+      pos += local.length + nome.length + n;
+      tamIndice += central.length + nome.length;
+    });
+    var fim = bloco([[0x06054b50, 4], [0, 2], [0, 2], [arquivos.length, 2], [arquivos.length, 2], [tamIndice, 4], [pos, 4], [0, 2]]);
+    return new Blob(corpo.concat(indice, [fim]), { type: "application/zip" });
+  }
+
+  function limparNome(nome) { return nome.replace(/[\\\/:*?"<>|]/g, ""); }
+
   function baixar(blob, nome) {
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = nome.replace(/[\\\/:*?"<>|]/g, "");
+    a.download = limparNome(nome);
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
   }
@@ -598,7 +637,8 @@ window.Certificado = (function () {
     lote.setAttribute("aria-labelledby", "loteTitulo");
     lote.innerHTML =
       '<div class="cert-cab"><div><h2 id="loteTitulo">Certificados em lote</h2><p class="nota" id="loteSub"></p></div>' +
-      '<div class="acoes"><button type="button" class="btn btn-primario" id="loteBaixar">Baixar PDF</button>' +
+      '<div class="acoes"><button type="button" class="btn btn-primario" id="loteBaixar">Baixar PDF único</button>' +
+      '<button type="button" class="btn btn-primario" id="loteZip">Baixar ZIP</button>' +
       '<button type="button" class="btn" id="loteFechar">Fechar</button></div></div>' +
       '<form class="cert-campos" id="loteForm" onsubmit="return false"></form>' +
       '<div class="cert-avisos" id="loteAvisos" role="status"></div>' +
@@ -623,26 +663,47 @@ window.Certificado = (function () {
       li.textContent = d.nome + (falta.length ? " — falta: " + falta.join(", ") : "") + (d.docTipo === "RG" ? " — usa o RG" : "");
       q("loteLista").appendChild(li);
     });
-    var botao = q("loteBaixar");
-    botao.disabled = false; botao.textContent = "Baixar PDF";
-    botao.onclick = function () {
-      botao.disabled = true;
+    var botoes = [q("loteBaixar"), q("loteZip")], rotulos = ["Baixar PDF único", "Baixar ZIP"];
+    function liberar() { botoes.forEach(function (b, i) { b.disabled = false; b.textContent = rotulos[i]; }); }
+    liberar();
+
+    // separado = um PDF por aluno dentro de um ZIP; senão, um PDF só com todos
+    function gerar(botao, separado) {
+      botoes.forEach(function (b) { b.disabled = true; });
       var f = q("loteForm"), concl = partes(f.elements.concl.value), emis = partes(f.elements.emis.value);
-      var paginas = [], costas, i = 0;
+      var paginas = [], arquivos = [], usados = {}, costas, i = 0;
       comBrasao().then(function passo() {
         if (!lote.open) return;                 // fechou a janela: cancela
         costas = costas || jpeg(verso());
         if (i < bases.length) {
-          var d = bases[i++];
+          var d = bases[i], cod = alunos[i].cod;
+          i++;
           d.concl = concl; d.emis = emis;
-          paginas.push(jpeg(frente(d)), costas);
+          var folhas = [jpeg(frente(d)), costas];
+          if (!separado) paginas.push(folhas[0], folhas[1]);
+          else {
+            var arq = limparNome("Certificado - " + d.nome);
+            if (usados[arq]) arq += " (" + cod + ")";   // homônimos
+            usados[arq] = true;
+            return montarPdf(folhas).arrayBuffer().then(function (buf) {
+              arquivos.push({ nome: arq + ".pdf", bytes: new Uint8Array(buf) });
+              return proximo();
+            });
+          }
+          return proximo();
+        }
+        if (separado) baixar(montarZip(arquivos), "Certificados - " + nome + ".zip");
+        else baixar(montarPdf(paginas), "Certificados - " + nome + ".pdf");
+        liberar();
+
+        function proximo() {
           botao.textContent = "Gerando " + i + " de " + bases.length + "…";
           return new Promise(function (r) { setTimeout(r, 30); }).then(passo);
         }
-        baixar(montarPdf(paginas), "Certificados - " + nome + ".pdf");
-        botao.disabled = false; botao.textContent = "Baixar PDF";
-      }).catch(function (e) { botao.disabled = false; botao.textContent = "Baixar PDF"; q("loteAvisos").textContent = "Não foi possível gerar o PDF: " + e.message; });
-    };
+      }).catch(function (e) { liberar(); q("loteAvisos").textContent = "Não foi possível gerar o arquivo: " + e.message; });
+    }
+    botoes[0].onclick = function () { gerar(botoes[0], false); };
+    botoes[1].onclick = function () { gerar(botoes[1], true); };
     lote.showModal();
   }
 
