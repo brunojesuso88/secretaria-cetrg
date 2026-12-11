@@ -124,6 +124,17 @@
   }
   function riscado(m) { return grupo(m.sit) === "can" ? ' cancelado" title="Matrícula cancelada' : ""; }
 
+  // cor do card: apto ao certificado (a mesma regra do botão), cursando o ano atual ou não apto
+  var CORES = { apto: "Apto a receber o certificado", curso: "Cursando", nao: "Não apto ao certificado" };
+  function condicao(a) {
+    if (a.mat.some(function (m) { return CONCLUIU[m.sit]; })) return "apto";
+    return a.mat.some(function (m) { return m.ano === anos()[0] && grupo(m.sit) === "ok"; }) ? "curso" : "nao";
+  }
+  function rotuloCor(c) { return c === "curso" ? CORES.curso + " em " + anos()[0] : CORES[c]; }
+  function chavesCor() {
+    return '<div class="chaves-cor">' + ["curso", "apto", "nao"].map(function (c) { return '<span class="cor-' + c + '">' + rotuloCor(c) + "</span>"; }).join("") + "</div>";
+  }
+
   function lista() {
     var q = norm(filtro.q.trim()), qd = digitos(filtro.q);
     var out = [];
@@ -193,7 +204,7 @@
     if (filtro.pagina >= paginas) filtro.pagina = paginas - 1;
     var fatia = tudo ? l : l.slice(filtro.pagina * POR_PAGINA, (filtro.pagina + 1) * POR_PAGINA);
     var cols = [["cod", "Código"], ["nome", "Estudante"], ["nasc", "Nascimento"], ["mae", "Mãe"], ["ano", "Turma"], ["sit", "Situação"]];
-    var h = '<div class="painel-cab"><h2>' + plural(l.length, "estudante", "estudantes") + '</h2><span class="nota">Selecione um nome para abrir a ficha completa.</span></div>';
+    var h = '<div class="painel-cab"><h2>' + plural(l.length, "estudante", "estudantes") + '</h2><span class="nota">Selecione um nome para abrir a ficha completa.</span></div>' + chavesCor();
     if (!l.length) {
       $("resultado").innerHTML = h + '<p class="vazio">Nenhum estudante com esses filtros. Limpe a busca ou escolha outro ano.</p>';
       return;
@@ -203,7 +214,8 @@
       return "<th" + s + '><button type="button" data-k="' + c[0] + '">' + c[1] + "</button></th>";
     }).join("") + "</tr></thead><tbody>";
     h += fatia.map(function (r) {
-      return '<tr class="clicavel" data-cod="' + esc(r.a.cod) + '">' +
+      var c = condicao(r.a);
+      return '<tr class="clicavel cor-' + c + '" aria-description="' + rotuloCor(c) + '" data-cod="' + esc(r.a.cod) + '">' +
         '<td class="num" data-rot="Código">' + esc(r.a.cod) + "</td>" +
         '<td><a class="nome' + riscado(r.m) + '" href="#/aluno/' + esc(r.a.cod) + '">' + esc(r.a.nome) + "</a></td>" +
         '<td class="num" data-rot="Nascimento">' + esc(r.a.nasc) + "</td>" +
@@ -273,9 +285,10 @@
     var partes = a.nome.split(" ").filter(function (p) { return p.length > 2; });
     var iniciais = (partes[0] || a.nome).charAt(0) + (partes.length > 1 ? partes[partes.length - 1].charAt(0) : "");
     var ult = atual(a.mat);
-    var h = '<div class="painel ficha-topo"><div class="avatar" aria-hidden="true">' + esc(iniciais) + "</div><div><h2" + (grupo(ult.sit) === "can" ? ' class="cancelado" title="Matrícula cancelada"' : "") + ">" + esc(a.nome) + '</h2><div class="chips">' +
+    var cor = condicao(a);
+    var h = '<div class="painel ficha-topo cor-' + cor + '"><div class="avatar" aria-hidden="true">' + esc(iniciais) + "</div><div><h2" + (grupo(ult.sit) === "can" ? ' class="cancelado" title="Matrícula cancelada"' : "") + ">" + esc(a.nome) + '</h2><div class="chips">' +
       "<span>Código <b>" + esc(a.cod) + "</b></span><span>Nascimento <b>" + esc(a.nasc) + "</b></span><span>Mãe <b>" + esc(a.mae) + "</b></span>" +
-      "<span>3ª série " + esc(ult.ano) + " " + selo(ult.sit) + "</span></div></div></div>";
+      "<span>3ª série " + esc(ult.ano) + " " + selo(ult.sit) + "</span><span><b>" + rotuloCor(cor) + "</b></span></div></div></div>";
 
     var abas = [["basicos", "Dados básicos"], ["documentos", "Documentos"], ["endereco", "Endereço"], ["turmas", "Turmas"]];
     h += '<div class="abas" role="tablist">' + abas.map(function (x, i) {
@@ -417,12 +430,12 @@
       return '<button type="button" class="indicador" data-tipo="' + t[0] + '" aria-pressed="' + (t === tipo) + '"><span class="rotulo">' + t[1] + "</span><b>" + todas.filter(t[2]).length + "</b></button>";
     }).join("") + '</div><section class="painel"><div class="painel-cab"><h2>' + plural(l.length, "estudante", "estudantes") + " · " + tipo[1].toLowerCase() + '</h2><span class="nota">Dados de ' + esc(D.coletadoEm) + ". Não inclui o lançamento de notas de pendência do SIAEP.</span></div>";
     if (!l.length) h += '<p class="vazio">Nenhuma pendência deste tipo.</p>';
-    else h += '<div class="rolagem"><table class="lista"><thead><tr><th>Estudante</th><th>Turma</th><th>Situação</th><th>O que resolver</th></tr></thead><tbody>' + l.map(function (p) {
+    else h += chavesCor() + '<div class="rolagem"><table class="lista"><thead><tr><th>Estudante</th><th>Turma</th><th>Situação</th><th>O que resolver</th></tr></thead><tbody>' + l.map(function (p) {
       var itens = [];
       if (p.faltam.length) itens.push("Falta: " + p.faltam.join(", "));
       if (p.resultado) itens.push(p.resultado);
       itens = itens.concat(p.dup);
-      return '<tr><td><a class="nome" href="#/aluno/' + esc(p.a.cod) + '">' + esc(p.a.nome) + '</a><span class="sub">Código ' + esc(p.a.cod) + "</span></td>" +
+      return '<tr class="cor-' + condicao(p.a) + '"><td><a class="nome" href="#/aluno/' + esc(p.a.cod) + '">' + esc(p.a.nome) + '</a><span class="sub">Código ' + esc(p.a.cod) + "</span></td>" +
         '<td data-rot="Turma">' + esc(p.m.turma) + '</td><td data-rot="Situação">' + selo(p.m.sit) + '</td><td data-rot="Resolver">' + itens.map(esc).join("<br>") + "</td></tr>";
     }).join("") + "</tbody></table></div>";
     $("conteudo").innerHTML = h + "</section>";

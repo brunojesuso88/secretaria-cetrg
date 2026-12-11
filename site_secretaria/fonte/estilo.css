@@ -271,3 +271,22 @@ dialog.cert::backdrop { background: rgba(4, 18, 61, .72); }
 .ano-cab { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
 .btn.lote:disabled { opacity: .55; cursor: default; }
 .lote-lista { margin: 0; padding: 12px 18px 18px 44px; line-height: 1.6; font-size: 0.875rem; }
+
+/* cor do card do estudante conforme a condição */
+.cor-curso { --card: #e8f1fd; --borda: #3b82d6; }
+.cor-apto { --card: #e7f6ea; --borda: #2e8b4b; }
+.cor-nao { --card: #fdeaea; --borda: #d0494e; }
+table.lista tbody tr[class*="cor-"] { background: var(--card); transition: filter .15s ease; }
+table.lista tbody tr[class*="cor-"] td { background: transparent; }
+table.lista tbody tr[class*="cor-"] td:first-child { box-shadow: inset 4px 0 0 var(--borda); }
+table.lista tbody tr.clicavel[class*="cor-"]:hover { background: var(--card); filter: brightness(.965); }
+.ficha-topo[class*="cor-"] { background: var(--card); border-left-color: var(--borda); }
+.chaves-cor { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; font-size: 0.8125rem; }
+.chaves-cor span { background: var(--card); border-left: 4px solid var(--borda); border-radius: 6px; padding: 3px 10px; }
+@media (max-width: 900px) {
+  table.lista tbody tr[class*="cor-"] { box-shadow: inset 4px 0 0 var(--borda); }
+  table.lista tbody tr[class*="cor-"] td:first-child { box-shadow: none; }
+}
+@media print {
+  table.lista tbody tr[class*="cor-"], .ficha-topo[class*="cor-"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
