@@ -615,6 +615,10 @@ window.Certificado = (function () {
 
   function limparNome(nome) { return nome.replace(/[\\\/:*?"<>|]/g, ""); }
 
+  // nome padrão de cada certificado; o ano é o da data de conclusão escrita nele
+  function nomeCertificado(nome, ano) { return limparNome("Certificado - " + nome + (ano ? " - " + ano : "")); }
+  function nomeAtual() { return nomeCertificado(atual.base.nome, partes(el("certForm").elements.concl.value)[2] || atual.ano); }
+
   function baixar(blob, nome) {
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -685,7 +689,7 @@ window.Certificado = (function () {
           var folhas = [jpeg(frente(d)), costas];
           if (!separado) paginas.push(folhas[0], folhas[1]);
           else {
-            var arq = limparNome("Certificado - " + d.nome);
+            var arq = nomeCertificado(d.nome, concl[2] || ano);
             if (usados[arq]) arq += " (" + cod + ")";   // homônimos
             usados[arq] = true;
             return montarPdf(folhas).arrayBuffer().then(function (buf) {
@@ -760,7 +764,7 @@ window.Certificado = (function () {
   function abrir(aluno, matricula) {
     if (!dlg) criar();
     var base = dadosDe(aluno);
-    atual = { aluno: aluno, base: base };
+    atual = { aluno: aluno, base: base, ano: matricula.ano };
     el("certAluno").textContent = aluno.nome + " · código " + aluno.cod + " · concluiu a 3ª série em " + matricula.ano + " (" + matricula.sit + ")";
     // datas sempre editáveis; os demais campos só aparecem quando faltam no cadastro
     var h = campo("concl", "Data de conclusão", "date", matricula.ano + "-12-31") + campo("emis", "Data de emissão", "date", hoje());
@@ -786,18 +790,20 @@ window.Certificado = (function () {
     var pagina = document.createElement("style");
     pagina.textContent = "@page { size: A4 landscape; margin: 0; }";
     Promise.all(imagens.map(function (i) { return i.decode(); })).then(function () {
+      var titulo = document.title;
+      document.title = nomeAtual();
       document.head.appendChild(pagina);
       document.body.appendChild(area);
       document.body.classList.add("imprimindo-cert");
       window.addEventListener("afterprint", function () {
-        document.body.classList.remove("imprimindo-cert"); area.remove(); pagina.remove();
+        document.body.classList.remove("imprimindo-cert"); area.remove(); pagina.remove(); document.title = titulo;
       }, { once: true });
       window.print();
     });
   }
 
   function salvar() {
-    baixar(montarPdf(telas.map(jpeg)), "Certificado - " + atual.base.nome + ".pdf");
+    baixar(montarPdf(telas.map(jpeg)), nomeAtual() + ".pdf");
   }
 
   return { abrir: abrir, abrirLote: abrirLote, fechar: fechar };
