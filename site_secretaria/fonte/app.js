@@ -117,12 +117,20 @@
       return (!filtro.ano || m.ano === filtro.ano) && (!filtro.turma || m.codTurma === filtro.turma) && (!filtro.sit || m.sit === filtro.sit);
     });
   }
+  // matrícula que representa o aluno: a do ano mais recente, de preferência uma não cancelada
+  function atual(mats) {
+    var doAno = mats.filter(function (m) { return m.ano === mats[0].ano; });
+    return doAno.filter(function (m) { return grupo(m.sit) !== "can"; })[0] || doAno[0];
+  }
+  function riscado(m) { return grupo(m.sit) === "can" ? ' cancelado" title="Matrícula cancelada' : ""; }
+
   function lista() {
     var q = norm(filtro.q.trim()), qd = digitos(filtro.q);
     var out = [];
     D.alunos.forEach(function (a) {
       var m = matriculasFiltradas(a);
       if (!m.length) return;
+      m = [atual(m)];
       if (q && a.busca.indexOf(q) < 0 && !(qd.length >= 4 && /^[\d.\-\s\/]+$/.test(filtro.q) && a.numeros.indexOf(qd) >= 0)) return;
       out.push({ a: a, m: m[0], cod: Number(a.cod), nome: a.nome, nasc: a.nascOrd, mae: a.mae, ano: m[0].ano, sit: m[0].sit });
     });
@@ -197,7 +205,7 @@
     h += fatia.map(function (r) {
       return '<tr class="clicavel" data-cod="' + esc(r.a.cod) + '">' +
         '<td class="num" data-rot="Código">' + esc(r.a.cod) + "</td>" +
-        '<td><a class="nome" href="#/aluno/' + esc(r.a.cod) + '">' + esc(r.a.nome) + "</a></td>" +
+        '<td><a class="nome' + riscado(r.m) + '" href="#/aluno/' + esc(r.a.cod) + '">' + esc(r.a.nome) + "</a></td>" +
         '<td class="num" data-rot="Nascimento">' + esc(r.a.nasc) + "</td>" +
         '<td data-rot="Mãe">' + esc(r.a.mae) + "</td>" +
         '<td data-rot="Turma">' + esc(r.m.turma) + '<span class="sub">' + esc(r.m.ano + " · " + r.m.turno.toLowerCase()) + "</span></td>" +
@@ -264,8 +272,8 @@
 
     var partes = a.nome.split(" ").filter(function (p) { return p.length > 2; });
     var iniciais = (partes[0] || a.nome).charAt(0) + (partes.length > 1 ? partes[partes.length - 1].charAt(0) : "");
-    var ult = a.mat[0];
-    var h = '<div class="painel ficha-topo"><div class="avatar" aria-hidden="true">' + esc(iniciais) + "</div><div><h2>" + esc(a.nome) + '</h2><div class="chips">' +
+    var ult = atual(a.mat);
+    var h = '<div class="painel ficha-topo"><div class="avatar" aria-hidden="true">' + esc(iniciais) + "</div><div><h2" + (grupo(ult.sit) === "can" ? ' class="cancelado" title="Matrícula cancelada"' : "") + ">" + esc(a.nome) + '</h2><div class="chips">' +
       "<span>Código <b>" + esc(a.cod) + "</b></span><span>Nascimento <b>" + esc(a.nasc) + "</b></span><span>Mãe <b>" + esc(a.mae) + "</b></span>" +
       "<span>3ª série " + esc(ult.ano) + " " + selo(ult.sit) + "</span></div></div></div>";
 
@@ -310,14 +318,31 @@
   }
 
   /* ---------- Turmas e legenda ---------- */
+  function aprovadosDe(codTurmas) {
+    return D.alunos.filter(function (a) {
+      return a.ficha && a.mat.some(function (m) { return codTurmas.indexOf(m.codTurma) >= 0 && CONCLUIU[m.sit]; });
+    });
+  }
+  function botaoLote(codTurmas, texto, nome, ano) {
+    var n = aprovadosDe(codTurmas).length;
+    return '<button type="button" class="btn lote" data-lote="' + esc(codTurmas.join(",")) + '" data-nome="' + esc(nome) + '" data-ano="' + esc(ano) + '"' +
+      (n ? ">" + texto + " (" + n + ")" : " disabled>Sem aprovados") + "</button>";
+  }
+
   function verTurmas() {
     $("titulo").textContent = "Turmas";
     $("conteudo").innerHTML = anos().map(function (y) {
       var ts = D.turmas.filter(function (t) { return t.ano === y; });
-      return '<div class="ano-bloco"><h2>' + y + ' <span class="nota">' + plural(ts.length, "turma", "turmas") + '</span></h2><div class="grade">' + ts.map(function (t) {
-        return '<a class="painel turma" href="#/estudantes" data-turma="' + esc(t.cod) + '" data-ano="' + y + '"><b>' + esc(t.num) + '</b><span class="sub">' + esc(t.etapa) + '</span><span class="sub">' + esc(t.turno.toLowerCase()) + " · " + plural(t.total, "matrícula", "matrículas") + " · turma " + esc(t.cod) + "</span></a>";
+      return '<div class="ano-bloco"><div class="ano-cab"><h2>' + y + ' <span class="nota">' + plural(ts.length, "turma", "turmas") + "</span></h2>" +
+        botaoLote(ts.map(function (t) { return t.cod; }), "Certificados do ano", "3ª série " + y, y) + '</div><div class="grade">' + ts.map(function (t) {
+        return '<div class="turma-cartao"><a class="painel turma" href="#/estudantes" data-turma="' + esc(t.cod) + '" data-ano="' + y + '"><b>' + esc(t.num) + '</b><span class="sub">' + esc(t.etapa) + '</span><span class="sub">' + esc(t.turno.toLowerCase()) + " · " + plural(t.total, "matrícula", "matrículas") + " · turma " + esc(t.cod) + "</span></a>" + botaoLote([t.cod], "Baixar certificados", t.num, y) + "</div>";
       }).join("") + "</div></div>";
     }).join("");
+    $("conteudo").querySelectorAll("[data-lote]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        window.Certificado.abrirLote(aprovadosDe(b.dataset.lote.split(",")), b.dataset.nome, b.dataset.ano);
+      });
+    });
     $("conteudo").querySelectorAll("[data-turma]").forEach(function (a) {
       a.addEventListener("click", function () { filtro.ano = a.dataset.ano; filtro.turma = a.dataset.turma; filtro.sit = ""; filtro.q = ""; filtro.pagina = 0; });
     });

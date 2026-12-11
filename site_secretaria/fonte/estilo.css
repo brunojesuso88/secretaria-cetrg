@@ -262,3 +262,12 @@ dialog.cert::backdrop { background: rgba(4, 18, 61, .72); }
 .passos{max-width:65ch;line-height:1.6}
 .passos li{margin-bottom:6px}
 @media print{.filtro-pend,.atalhos{display:none}}
+
+/* matrícula cancelada: nome riscado em vermelho */
+.cancelado, td a.nome.cancelado, tr.clicavel:hover a.nome.cancelado { color: var(--rep-t); text-decoration: line-through; text-decoration-color: var(--vermelho); text-decoration-thickness: 2px; }
+/* certificados em lote */
+.turma-cartao { display: flex; flex-direction: column; gap: 6px; }
+.turma-cartao .turma { flex: 1; }
+.ano-cab { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.btn.lote:disabled { opacity: .55; cursor: default; }
+.lote-lista { margin: 0; padding: 12px 18px 18px 44px; line-height: 1.6; font-size: 0.875rem; }
